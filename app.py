@@ -1796,11 +1796,12 @@ def telegram_webhook():
         bmkg = fetch_bmkg_prakiraan()
         tmrw = fetch_tomorrow_io()
         fused = fuse_weather_sources(stations, owm, bmkg, tmrw)
+        awq_online = bool(stations.get("awq1_online", False))
         risiko = hitung_risiko_banjir(
             rain_now=float(fused.get("rain_1h") or 0.0),
             rain_24h=float(stations.get("aws_rain_24h") or 0.0),
-            tma_cm=stations.get("tma_cm"),
-            delta_tma_cm=max(float(stations.get("delta_tma_1h") or 0.0), float(stations.get("delta_tma_3h") or 0.0)),
+            tma_cm=stations.get("tma_cm") if awq_online else None,
+            delta_tma_cm=max(float(stations.get("delta_tma_1h") or 0.0), float(stations.get("delta_tma_3h") or 0.0)) if awq_online else 0.0,
             forecast_rain_mm=float(fused.get("tomorrow_6h_rain") or 0.0),
         )
         reply = handle_telegram_command(chat_id, text, risiko, fused, stations, bmkg)

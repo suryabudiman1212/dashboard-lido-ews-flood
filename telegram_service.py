@@ -9,6 +9,7 @@ Mendukung:
 """
 from __future__ import annotations
 
+import html
 import json
 from datetime import datetime
 from pathlib import Path
@@ -102,16 +103,17 @@ def format_flood_alert(risiko: dict[str, Any], fused: dict[str, Any], station_sn
     now_str = datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
     inp = risiko.get("input", {})
     tma = inp.get("tma_cm")
-    tma_str = f"{tma:.1f} cm" if tma is not None else "-"
+    tma_str = f"{tma:.1f} cm" if tma is not None else ("Offline" if not station_snap.get("awq1_online") else "-")
     delta = inp.get("delta_tma_cm", 0.0)
-    triggers = "\n".join(f"• {t}" for t in risiko.get("triggers", []))
+    band = html.escape(str(risiko.get("percentile_info", {}).get("band", "-")))
+    triggers = "\n".join(f"• {html.escape(str(t))}" for t in risiko.get("triggers", []))
 
     return (
-        f"{risiko.get('emoji', '⚠️')} <b>EWS BANJIR KAMPUNG TAMBAKAN — {risiko.get('level')}</b>\n"
-        f"📍 {LOCATION_NAME}\n"
+        f"{risiko.get('emoji', '⚠️')} <b>EWS BANJIR KAMPUNG TAMBAKAN — {html.escape(str(risiko.get('level')))}</b>\n"
+        f"📍 {html.escape(LOCATION_NAME)}\n"
         f"🕐 {now_str}\n\n"
         f"📊 <b>Indeks Risiko:</b> {risiko.get('indeks', 0)}/100\n"
-        f"🌧️ <b>Hujan Aktual:</b> {inp.get('rain_now', 0):.1f} mm/jam ({risiko.get('percentile_info', {}).get('band', '-')})\n"
+        f"🌧️ <b>Hujan Aktual:</b> {inp.get('rain_now', 0):.1f} mm/jam ({band})\n"
         f"☔ <b>Akumulasi 24 Jam:</b> {inp.get('rain_24h', 0):.1f} mm\n"
         f"🌊 <b>TMA AWQ-1:</b> {tma_str} (Δ {delta:+.1f} cm)\n"
         f"🌡️ <b>Suhu / RH:</b> {fused.get('temp', '-')} °C / {fused.get('humidity', '-')} %\n\n"

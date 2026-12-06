@@ -50,6 +50,10 @@ class TestFloodEWS(unittest.TestCase):
         alert_msg = format_flood_alert(risiko, fused, snap)
         self.assertIn("AWAS", alert_msg)
         self.assertIn("622.0 cm", alert_msg)
+        self.assertIn("&gt; P99", alert_msg)
+        r_low = hitung_risiko_banjir(rain_now=0.3)
+        msg_low = format_flood_alert(r_low, fused, {"awq1_online": False})
+        self.assertIn("&lt; P75", msg_low)
         reply_tma = handle_telegram_command(12345, "/tma", risiko, fused, snap)
         self.assertIn("622.0 cm", reply_tma)
 
