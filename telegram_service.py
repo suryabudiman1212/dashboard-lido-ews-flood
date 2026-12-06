@@ -149,8 +149,46 @@ def handle_telegram_command(
     if cmd == "/chatid":
         return f"🆔 Chat ID Anda: <code>{chat_id}</code>"
 
-    if cmd in ("/status", "/banjir"):
-        return format_flood_alert(risiko, fused, station_snap)
+    if cmd == "/status":
+        aws_st = ((station_snap or {}).get("aws") or {}).get("station") or {}
+        awq_st = ((station_snap or {}).get("awq1") or {}).get("station") or {}
+        aws_online = "Online" if str(aws_st.get("status") or "").lower() != "offline" and aws_st else "Offline"
+        awq_online = "Online" if station_snap.get("awq1_online") else "Offline"
+        tma_val = station_snap.get("tma_cm")
+        tma_info = f"{tma_val:.1f} cm" if (tma_val is not None and station_snap.get("awq1_online")) else f"Offline (terakhir {tma_val:.1f} cm)" if tma_val is not None else "Offline"
+        now_str = datetime.now(WIB).strftime("%d %b %Y %H:%M WIB")
+        return (
+            f"{risiko.get('emoji', '🟢')} <b>STATUS EWS DANAU LIDO — {html.escape(str(risiko.get('level', 'NORMAL')))}</b>\n"
+            f"🕐 {now_str}\n\n"
+            f"• <b>Indeks Risiko:</b> {risiko.get('indeks', 0)}/100\n"
+            f"• <b>AWS-LIDO-01:</b> {aws_online} | Hujan: {fused.get('rain_1h', 0):.1f} mm/jam\n"
+            f"• <b>AWQ-LIDO-01:</b> {awq_online} | TMA: {tma_info}\n"
+            f"• <b>Suhu / RH:</b> {fused.get('temp', '-')} °C / {fused.get('humidity', '-')} %\n"
+            f"• <b>Kondisi BMKG:</b> {html.escape(str(fused.get('bmkg_desc', '-')))}\n\n"
+            f"Ketik /banjir untuk detail skor & ambang persentil."
+        )
+
+    if cmd == "/banjir":
+        skor = risiko.get("skor", {})
+        inp = risiko.get("input", {})
+        band = html.escape(str(risiko.get("percentile_info", {}).get("band", "-")))
+        triggers = "\n".join(f"• {html.escape(str(t))}" for t in risiko.get("triggers", []))
+        return (
+            f"{risiko.get('emoji', '⚠️')} <b>ANALISIS RISIKO BANJIR KAMPUNG TAMBAKAN</b>\n"
+            f"Status: <b>{html.escape(str(risiko.get('level')))} ({risiko.get('indeks', 0)}/100)</b>\n\n"
+            f"<b>Kontribusi Skor (Maks 100):</b>\n"
+            f"• Hujan Aktual ({inp.get('rain_now', 0):.1f} mm/jam · {band}): <b>{skor.get('rain_now', 0)}/35</b>\n"
+            f"• TMA AWQ-1: <b>{skor.get('tma', 0)}/25</b>\n"
+            f"• Akumulasi 24 Jam ({inp.get('rain_24h', 0):.1f} mm): <b>{skor.get('rain_24h', 0)}/20</b>\n"
+            f"• Kenaikan TMA (Δ {inp.get('delta_tma_cm', 0):+.1f} cm): <b>{skor.get('delta_tma', 0)}/10</b>\n"
+            f"• Prakiraan 6 Jam ({inp.get('forecast_rain_mm', 0):.1f} mm): <b>{skor.get('forecast', 0)}/10</b>\n\n"
+            f"<b>Pemicu:</b>\n{triggers}\n\n"
+            f"<b>Ambang Persentil Terbaru:</b>\n"
+            f"P75={RAINFALL_PERCENTILES['P75']} | P90={RAINFALL_PERCENTILES['P90']} | "
+            f"P95={RAINFALL_PERCENTILES['P95']} (Waspada) | P98={RAINFALL_PERCENTILES['P98']} (Siaga) | "
+            f"P99={RAINFALL_PERCENTILES['P99']} mm (Awas)\n"
+            f"<i>Ambang TMA Kritis: 600 cm (lag respon 4–5 jam &amp; H+1)</i>"
+        )
 
     if cmd == "/tma":
         awq = ((station_snap or {}).get("awq1") or {}).get("data") or {}
